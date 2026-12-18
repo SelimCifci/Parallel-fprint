@@ -124,6 +124,16 @@ void fingerprint(std::shared_ptr<Context> ctx) {
             "s",
             ctx->user) < 0) goto cleanup;
 
+    if (sd_bus_match_signal(
+            bus,
+            &slot,
+            "net.reactivated.Fprint",
+            device_path,
+            "net.reactivated.Fprint.Device",
+            "VerifyStatus",
+            fingerprint_match,
+            ctx.get()) < 0) goto cleanup;
+
     if (sd_bus_call_method(
             bus,
             "net.reactivated.Fprint",
@@ -134,13 +144,6 @@ void fingerprint(std::shared_ptr<Context> ctx) {
             nullptr,
             "s",
             "any") < 0) goto cleanup;
-
-    if (sd_bus_add_match(
-            bus,
-            &slot,
-            "type='signal',interface='net.reactivated.Fprint.Device',member='VerifyStatus'",
-            fingerprint_match,
-            ctx.get()) < 0) goto cleanup;
 
     while (ctx->result.load() == ONGOING) {
         if (sd_bus_process(bus, nullptr) <= 0) {
